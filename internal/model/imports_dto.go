@@ -78,6 +78,8 @@ func (r CreateImportSourceRequest) Validate() error {
 	switch r.Provider {
 	case ImportProviderAppleWallet:
 		return nil
+	case ImportProviderMonobank:
+		return nil
 	case ImportProviderSimpleFIN:
 		// a pull source is unusable without the encrypted access URL
 		if err := requireNonBlank("credentialCiphertext", r.CredentialCiphertext); err != nil {

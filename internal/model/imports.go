@@ -11,6 +11,7 @@ const (
 	ImportProviderSimpleFIN   = "simplefin"
 	ImportProviderCSV         = "csv"
 	ImportProviderAppleWallet = "apple-wallet"
+	ImportProviderMonobank    = "monobank"
 
 	ImportSourceStatusActive = "active"
 

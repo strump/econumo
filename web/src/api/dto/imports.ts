@@ -2,7 +2,7 @@ import type { Id } from '../types'
 import type { AccountDto } from './account'
 import type { CreateTransactionDto, TransactionDto, TransactionType } from './transaction'
 
-export type ImportProvider = 'apple-wallet' | 'simplefin'
+export type ImportProvider = 'apple-wallet' | 'simplefin' | 'monobank'
 export type ImportCardState = 'mapped' | 'ignored' | 'unmapped'
 export type ImportQueueReason = 'unmapped' | 'account_deleted' | 'no_access' | 'no_rate'
 export type IngestStatus = 'created' | 'queued' | 'skipped' | 'duplicate' | 'failed'

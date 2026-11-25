@@ -11,6 +11,7 @@ import (
 // (sources, queue, runs, rules, suggestions) and Apple Wallet's ingest are always mounted.
 type Providers struct {
 	SimpleFIN bool
+	Monobank  bool
 }
 
 func RegisterAPI(h *Handlers, authn middleware.TokenAuthenticator, providers Providers) router.RegisterAPI {

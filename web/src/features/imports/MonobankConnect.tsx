@@ -31,12 +31,12 @@ export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = f
 }) {
   const { t } = useTranslation()
   const online = useOnline()
-  const claim = useClaimSetupToken()
+  //const claim = useClaimSetupToken()
   const setKey = useSetImportCredentialKey()
   const create = useCreateImportSource({ handlesOwnErrors: true })
-  const [setupToken, setSetupToken] = useState('')
-  const [passphrase, setPassphrase] = useState('')
-  const [confirm, setConfirm] = useState('')
+  //const [setupToken, setSetupToken] = useState('')
+  const [apiKey, setApiKey] = useState('')
+  //const [confirm, setConfirm] = useState('')
   const [resetKey, setResetKey] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -46,29 +46,23 @@ export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = f
 
   const submit = async () => {
     setError(null)
-    if (!setupToken.trim()) {
+    if (!apiKey.trim()) {
       setError(t('imports.simplefin.connect.errors.token_required'))
       return
     }
-    if (needsPassphrase && passphrase.length < 8) {
-      setError(t('imports.simplefin.connect.errors.passphrase_short'))
-      return
-    }
-    if (needsNewKey && passphrase !== confirm) {
-      setError(t('imports.simplefin.connect.errors.passphrase_mismatch'))
-      return
-    }
+
     setBusy(true)
+
     try {
-      if (needsNewKey) {
-        await setKey.mutateAsync(await createKey(passphrase))
+      /*if (needsNewKey) {
+        await setKey.mutateAsync(await createKey(apiKey))
       } else if (keyState.status === 'locked') {
-        await unlockKey(passphrase, keyState.wrapped)
-      }
-      const accessUrl = await claim.mutateAsync(setupToken.trim())
-      const credentialCiphertext = await encryptCredential(accessUrl)
-      await create.mutateAsync({ provider: 'simplefin', name: SOURCE_NAME, credentialCiphertext })
-      onConnected(accessUrl)
+        await unlockKey(apiKey, keyState.wrapped)
+      }*/
+      //const accessUrl = await claim.mutateAsync(setupToken.trim())
+      //const credentialCiphertext = await encryptCredential(apiKey)
+      await create.mutateAsync({ provider: 'monobank', name: SOURCE_NAME, apiKey })
+      onConnected(apiKey)
     } catch (err) {
       setError(err instanceof WrongPassphraseError ? t('imports.simplefin.unlock.wrong_passphrase') : apiErrorMessage(err))
     } finally {
@@ -93,24 +87,13 @@ export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = f
         <CardField
           className={onCard}
           label={t(needsNewKey ? 'imports.monobank.connect.apikey' : 'imports.monobank.connect.apikey_existing')}
-          htmlFor="simplefin-passphrase"
+          htmlFor="monobank-apikey"
         >
           <PasswordInput
-            id="simplefin-passphrase" value={passphrase} onChange={(e) => setPassphrase(e.target.value)}
-            autoComplete="new-password" className={`${cardFieldControlClass} pr-8`}
+              id="monobank-apikey" value={apiKey} onChange={(e) => setApiKey(e.target.value)}
+              autoComplete="new-password" className={`${cardFieldControlClass} pr-8`}
           />
         </CardField>
-        {needsNewKey ? (
-          <>
-            <CardField className={onCard} label={t('imports.simplefin.connect.passphrase_confirm')} htmlFor="simplefin-passphrase-confirm">
-              <PasswordInput
-                id="simplefin-passphrase-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)}
-                autoComplete="new-password" className={`${cardFieldControlClass} pr-8`}
-              />
-            </CardField>
-            <p className="px-1 text-xs text-muted-foreground">{t('imports.simplefin.connect.passphrase_help')}</p>
-          </>
-        ) : null}
       </div>
 
       {error ? <p role="alert" className="text-destructive">{error}</p> : null}

@@ -373,8 +373,8 @@ export function useSyncImportSource() {
   const queryClient = useQueryClient()
   return useMutation({
     meta: { handlesOwnErrors: true },
-    mutationFn: ({ sourceId, accessUrl, startDate, endDate }: { sourceId: Id; accessUrl: string; startDate: string; endDate?: string }) =>
-      importsApi.syncImportSource(sourceId, accessUrl, startDate, endDate),
+    mutationFn: ({ sourceId, apiKey, startDate, endDate }: { sourceId: Id; apiKey: string; startDate: string; endDate?: string }) =>
+      importsApi.syncImportSource(sourceId, apiKey, startDate, endDate),
     onSuccess: (result, vars) => afterPullSync(queryClient, vars.sourceId, result, 'settings'),
     onError: () => afterFailedPullSync(queryClient),
   })

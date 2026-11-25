@@ -51,8 +51,8 @@ function MonobankSettings() {
   const { state: keyState, refresh: refreshKey, remote: remoteKey } = useImportKey()
   // only network data counts: the local key read settles offline too
   const unavailableOffline = useUnavailableOffline(sourcesQuery, remoteKey)
-  const source = sources.find((s) => s.provider === 'simplefin') ?? null
-  const [accessUrl, setAccessUrl] = useState<string | null>(null)
+  const source = sources.find((s) => s.provider === 'monobank') ?? null
+  const [apiKey, setApiKey] = useState<string | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
   // a reconnect forced by a credential this key cannot decrypt has nothing to go back to
   const [userReconnect, setUserReconnect] = useState(false)
@@ -65,20 +65,20 @@ function MonobankSettings() {
   const disconnect = useDeleteImportSource({ handlesOwnErrors: true })
   const [disconnectOpen, setDisconnectOpen] = useState(false)
   const { data: runs = [] } = useImportRuns(source?.id)
-  const external = useExternalAccounts(source?.id ?? '', accessUrl)
+  const external = useExternalAccounts(source?.id ?? '', apiKey)
 
   // Decrypt the stored credential once the device key is available. The
   // plaintext stays in React state for this page's lifetime only.
   useEffect(() => {
-    if (!source?.credentialCiphertext || keyState.status !== 'unlocked' || accessUrl !== null) {
+    if (!source?.credentialCiphertext || keyState.status !== 'unlocked' || apiKey !== null) {
       return
     }
     let cancelled = false
     decryptCredential(source.credentialCiphertext)
-      .then((url) => { if (!cancelled) setAccessUrl(url) })
+      .then((key) => { if (!cancelled) setApiKey(key) })
       .catch(() => { if (!cancelled) setReconnecting(true) })  // ciphertext from another key: reconnect
     return () => { cancelled = true }
-  }, [source?.credentialCiphertext, keyState.status, accessUrl])
+  }, [source?.credentialCiphertext, keyState.status, apiKey])
 
   // Bridge accounts merged over the server's mapping rows: an account the
   // bridge reports that no row exists for yet shows up unmapped.
@@ -99,10 +99,10 @@ function MonobankSettings() {
   const lastRun = runs[0]
 
   const runSync = () => {
-    if (!source || !accessUrl) {
+    if (!source || !apiKey) {
       return
     }
-    sync.mutate({ sourceId: source.id, accessUrl, startDate }, {
+    sync.mutate({ sourceId: source.id, apiKey, startDate }, {
       onSuccess: (result) => {
         // a failed run does not move the server's lastSyncedAt, so the window stays put
         if (result.run.status !== 'failed') {
@@ -120,8 +120,8 @@ function MonobankSettings() {
   // A reconnect can point at a different bridge account set, and the access
   // url is deliberately not part of the query key, so the cached list has to
   // be dropped explicitly.
-  const onConnected = (url: string) => {
-    setAccessUrl(url)
+  const onConnected = (apiKey: string) => {
+    setApiKey(apiKey)
     setReconnecting(false)
     setUserReconnect(false)
     // the source may have gone elsewhere (another tab); a new one starts from its own default
@@ -183,7 +183,7 @@ function MonobankSettings() {
                 />
               </span>
             )}
-            <Button type="button" className="h-10 max-sm:w-full" disabled={sync.isPending || disconnect.isPending || !accessUrl || !online} onClick={runSync}>
+            <Button type="button" className="h-10 max-sm:w-full" disabled={sync.isPending || disconnect.isPending || !apiKey || !online} onClick={runSync}>
               {sync.isPending ? t('imports.simplefin.sync.running') : t('imports.simplefin.sync.button')}
             </Button>
           </div>
@@ -217,7 +217,7 @@ function MonobankSettings() {
             setDisconnectOpen(false)
             disconnect.mutate(source.id, {
               onSuccess: () => {
-                setAccessUrl(null)
+                setApiKey(null)
                 setStartDate('')
                 setEditingDate(false)
                 setReconnecting(false)
