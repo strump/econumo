@@ -906,6 +906,14 @@
         "done_toast": "{imported} imported, {matched} matched"
       }
     },
+    "monobank": {
+      "menu_item": "Monobank",
+      "title": "Monobank",
+      "connect": {
+        "apikey": "API Key",
+        "apikey_existing": "Your API Key"
+      }
+    },
     "runs": {
       "header": "Import history",
       "detail_header": "Import run",

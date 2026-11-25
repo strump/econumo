@@ -31,6 +31,7 @@ import { AppleWalletHistoryPage } from '@/features/imports/AppleWalletHistoryPag
 import { AppleWalletPage } from '@/features/imports/AppleWalletPage'
 import { SimpleFINHistoryPage } from '@/features/imports/SimpleFINHistoryPage'
 import { SimpleFINPage } from '@/features/imports/SimpleFINPage'
+import { MonobankPage } from '@/features/imports/MonobankPage'
 import { InboxPage } from '@/features/inbox/InboxPage'
 import { ImportRunPage } from '@/features/imports/ImportRunPage'
 import { ImportRulesPage } from '@/features/imports/ImportRulesPage'
@@ -97,6 +98,9 @@ export function createRouter() {
                       { path: '/settings/simplefin/history/:id', element: <ImportRunPage /> },
                     ]
                   : []),
+                { path: '/settings/monobank', element: <MonobankPage /> },
+                // { path: '/settings/simplefin/history', element: <SimpleFINHistoryPage /> },
+                // { path: '/settings/simplefin/history/:id', element: <ImportRunPage /> },
               ],
             },
           ],

@@ -906,6 +906,14 @@
         "done_toast": "імпортовано: {imported}, зіставлено: {matched}"
       }
     },
+    "monobank": {
+      "menu_item": "Monobank",
+      "title": "Monobank",
+      "connect": {
+        "apikey": "API Key",
+        "apikey_existing": "Ваш API Key"
+      }
+    },
     "runs": {
       "header": "Історія імпорту",
       "detail_header": "Імпорт",
