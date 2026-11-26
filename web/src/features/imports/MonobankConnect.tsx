@@ -23,16 +23,15 @@ const onCard = 'bg-background'
 // returns the access URL and forgets it); (3) encrypt the URL here and store
 // only the ciphertext. The access URL is held in component state and handed
 // to the parent — never persisted.
-export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = false }: {
-  keyState: Exclude<ImportKeyState, { status: 'loading' }>
-  onConnected: (accessUrl: string) => void
+export function MonobankConnect({ onConnected, onCancel, reconnect = false }: {
+  onConnected: (apiKey: string) => void
   onCancel?: () => void
   reconnect?: boolean
 }) {
   const { t } = useTranslation()
   const online = useOnline()
   //const claim = useClaimSetupToken()
-  const setKey = useSetImportCredentialKey()
+  //const setKey = useSetImportCredentialKey()
   const create = useCreateImportSource({ handlesOwnErrors: true })
   //const [setupToken, setSetupToken] = useState('')
   const [apiKey, setApiKey] = useState('')
@@ -41,8 +40,8 @@ export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = f
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const needsNewKey = keyState.status === 'none' || (keyState.status === 'locked' && resetKey)
-  const needsPassphrase = keyState.status !== 'unlocked' || needsNewKey
+  //const needsNewKey = keyState.status === 'none' || (keyState.status === 'locked' && resetKey)
+  //const needsPassphrase = keyState.status !== 'unlocked' || needsNewKey
 
   const submit = async () => {
     setError(null)
@@ -61,7 +60,7 @@ export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = f
       }*/
       //const accessUrl = await claim.mutateAsync(setupToken.trim())
       //const credentialCiphertext = await encryptCredential(apiKey)
-      await create.mutateAsync({ provider: 'monobank', name: SOURCE_NAME, apiKey })
+      await create.mutateAsync({ provider: 'monobank', name: SOURCE_NAME, credentialCiphertext: apiKey })
       onConnected(apiKey)
     } catch (err) {
       setError(err instanceof WrongPassphraseError ? t('imports.simplefin.unlock.wrong_passphrase') : apiErrorMessage(err))
@@ -86,7 +85,7 @@ export function MonobankConnect({ keyState, onConnected, onCancel, reconnect = f
       <div className="flex flex-col gap-1.5">
         <CardField
           className={onCard}
-          label={t(needsNewKey ? 'imports.monobank.connect.apikey' : 'imports.monobank.connect.apikey_existing')}
+          label={t('imports.monobank.connect.apikey_existing')}
           htmlFor="monobank-apikey"
         >
           <PasswordInput

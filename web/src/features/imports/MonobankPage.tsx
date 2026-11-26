@@ -48,9 +48,9 @@ function MonobankSettings() {
   const queryClient = useQueryClient()
   const sourcesQuery = useImportSources()
   const { data: sources = [], isPending: sourcesPending } = sourcesQuery
-  const { state: keyState, refresh: refreshKey, remote: remoteKey } = useImportKey()
+  //const { state: keyState, refresh: refreshKey, remote: remoteKey } = useImportKey()
   // only network data counts: the local key read settles offline too
-  const unavailableOffline = useUnavailableOffline(sourcesQuery, remoteKey)
+  const unavailableOffline = useUnavailableOffline(sourcesQuery)
   const source = sources.find((s) => s.provider === 'monobank') ?? null
   const [apiKey, setApiKey] = useState<string | null>(null)
   const [reconnecting, setReconnecting] = useState(false)
@@ -70,7 +70,7 @@ function MonobankSettings() {
   // Decrypt the stored credential once the device key is available. The
   // plaintext stays in React state for this page's lifetime only.
   useEffect(() => {
-    if (!source?.credentialCiphertext || keyState.status !== 'unlocked' || apiKey !== null) {
+    if (!source?.credentialCiphertext || apiKey !== null) {
       return
     }
     let cancelled = false
@@ -78,7 +78,7 @@ function MonobankSettings() {
       .then((key) => { if (!cancelled) setApiKey(key) })
       .catch(() => { if (!cancelled) setReconnecting(true) })  // ciphertext from another key: reconnect
     return () => { cancelled = true }
-  }, [source?.credentialCiphertext, keyState.status, apiKey])
+  }, [source?.credentialCiphertext, apiKey])
 
   // Bridge accounts merged over the server's mapping rows: an account the
   // bridge reports that no row exists for yet shows up unmapped.
@@ -134,7 +134,7 @@ function MonobankSettings() {
   }
 
   const body = () => {
-    if (sourcesPending || keyState.status === 'loading') {
+    if (sourcesPending) {
       if (unavailableOffline) {
         return <OfflineUnavailable />
       }
@@ -143,17 +143,10 @@ function MonobankSettings() {
     if (!source || reconnecting) {
       return (
         <MonobankConnect
-          keyState={keyState} reconnect={reconnecting} onConnected={onConnected}
+          reconnect={reconnecting} onConnected={onConnected}
           onCancel={source && userReconnect ? () => { setReconnecting(false); setUserReconnect(false) } : undefined}
         />
       )
-    }
-    if (keyState.status === 'locked') {
-      return <SimpleFINUnlock wrapped={keyState.wrapped} stale={keyState.stale} onUnlocked={refreshKey} onReconnect={() => { setReconnecting(true); setUserReconnect(true) }} />
-    }
-    if (keyState.status === 'none') {
-      // a source exists but its key was deleted server-side (never happens through the UI); reconnect
-      return <MonobankConnect keyState={keyState} reconnect onConnected={onConnected} />
     }
     return (
       <>
