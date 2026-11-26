@@ -46,6 +46,7 @@ import (
 	appimports "github.com/econumo/econumo/internal/imports"
 	handlerimports "github.com/econumo/econumo/internal/imports/api"
 	"github.com/econumo/econumo/internal/imports/applewallet"
+	"github.com/econumo/econumo/internal/imports/monobank"
 	importsrepo "github.com/econumo/econumo/internal/imports/repo"
 	"github.com/econumo/econumo/internal/imports/simplefin"
 	"github.com/econumo/econumo/internal/infra/ai"
@@ -519,7 +520,7 @@ func Build(cfg config.Config, db *sql.DB, seams Seams) (http.Handler, http.Handl
 	importsSvc.RegisterParser(model.ImportProviderSimpleFIN, simplefin.Parser{})
 	if seams.ImportProviders == nil {
 		importsSvc.RegisterProvider(model.ImportProviderSimpleFIN, simplefin.New(simplefin.Options{AllowPrivateHosts: cfg.ImportAllowPrivateHosts}))
-		importsSvc.RegisterProvider(model.ImportProviderMonobank, simplefin.New(simplefin.Options{AllowPrivateHosts: cfg.ImportAllowPrivateHosts}))
+		importsSvc.RegisterProvider(model.ImportProviderMonobank, monobank.New(monobank.Options{AllowPrivateHosts: cfg.ImportAllowPrivateHosts}))
 	}
 	for name, p := range seams.ImportProviders {
 		importsSvc.RegisterProvider(name, p)

@@ -74,9 +74,10 @@ function MonobankSettings() {
       return
     }
     let cancelled = false
-    decryptCredential(source.credentialCiphertext)
-      .then((key) => { if (!cancelled) setApiKey(key) })
-      .catch(() => { if (!cancelled) setReconnecting(true) })  // ciphertext from another key: reconnect
+    setApiKey(source.credentialCiphertext)
+    //decryptCredential(source.credentialCiphertext)
+    //  .then((key) => { if (!cancelled) setApiKey(key) })
+    //  .catch(() => { if (!cancelled) setReconnecting(true) })  // ciphertext from another key: reconnect
     return () => { cancelled = true }
   }, [source?.credentialCiphertext, apiKey])
 
