@@ -17,6 +17,7 @@ type Credential struct {
 }
 
 type FetchRequest struct {
+	ExternalAccountIds []string
 	StartDate, EndDate time.Time
 }
 

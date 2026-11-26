@@ -44,6 +44,16 @@ func (s *Service) Sync(ctx context.Context, userID vo.Id, req model.SyncImportSo
 		ID: vo.NewId(), UserID: userID, SourceID: src.ID, Provider: src.Provider, Params: string(params),
 		Status: model.ImportRunStatusRunning, Trigger: model.ImportRunTriggerManual, StartedAt: s.clk.Now().UTC(), Errors: []model.ImportRunError{},
 	}
+	links, err := s.repo.ListAccountLinksBySource(ctx, src.ID)
+	var externalAccountIds []string
+
+	if err == nil {
+		externalAccountIds = make([]string, len(links))
+		for i := range links {
+			externalAccountIds[i] = links[i].ExternalAccountID
+		}
+	}
+
 	if err := s.repo.InsertRun(ctx, run); err != nil {
 		return nil, err
 	}
@@ -53,7 +63,7 @@ func (s *Service) Sync(ctx context.Context, userID vo.Id, req model.SyncImportSo
 	// at "running" is shown forever with nothing able to clear it. The fetch
 	// itself keeps the request ctx, so a disconnect still stops the bridge call.
 	fin := context.WithoutCancel(ctx)
-	fetched, ferr := p.FetchTransactions(ctx, Credential{AccessURL: req.AccessUrl}, FetchRequest{StartDate: start, EndDate: end.AddDate(0, 0, 1)})
+	fetched, ferr := p.FetchTransactions(ctx, Credential{AccessURL: req.AccessUrl}, FetchRequest{ExternalAccountIds: externalAccountIds, StartDate: start, EndDate: end.AddDate(0, 0, 1)})
 	if ferr != nil {
 		run.Status = model.ImportRunStatusFailed
 		if err := s.finishRun(fin, run); err != nil {
