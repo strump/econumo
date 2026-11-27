@@ -518,6 +518,7 @@ func Build(cfg config.Config, db *sql.DB, seams Seams) (http.Handler, http.Handl
 	}
 	importsSvc.RegisterParser(model.ImportProviderAppleWallet, applewallet.Parser{})
 	importsSvc.RegisterParser(model.ImportProviderSimpleFIN, simplefin.Parser{})
+	importsSvc.RegisterParser(model.ImportProviderMonobank, monobank.Parser{})
 	if seams.ImportProviders == nil {
 		importsSvc.RegisterProvider(model.ImportProviderSimpleFIN, simplefin.New(simplefin.Options{AllowPrivateHosts: cfg.ImportAllowPrivateHosts}))
 		importsSvc.RegisterProvider(model.ImportProviderMonobank, monobank.New(monobank.Options{AllowPrivateHosts: cfg.ImportAllowPrivateHosts}))

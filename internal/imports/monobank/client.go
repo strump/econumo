@@ -37,6 +37,23 @@ type accounts struct {
 	} `json:"accounts"`
 }
 
+type transaction struct {
+	Errors []json.RawMessage `json:"errors"`
+	// Documentation: https://api.monobank.ua/docs/index.html#tag/Kliyentski-personalni-dani/paths/~1personal~1statement~1{account}~1{from}~1{to}/get
+	ID              string `json:"id"`
+	Time            int64  `json:"time"`
+	Description     string `json:"description"`
+	Amount          int    `json:"amount"`
+	OperationAmount int64  `json:"operationAmount"`
+	CommissionRate  int    `json:"commissionRate"`
+	CurrencyCode    int    `json:"currencyCode"`
+	CashbackAmount  int    `json:"cashbackAmount"`
+	Balance         int    `json:"balance"`
+	Comment         string `json:"comment"`
+	CounterIban     string `json:"counterIban"`
+	CounterName     string `json:"counterName"`
+}
+
 type Client struct {
 	http      *http.Client
 	allowHTTP bool
@@ -167,10 +184,8 @@ func resolveAllowed(ctx context.Context, host string) ([]net.IPAddr, error) {
 // access URL and its embedded credentials.
 var errBlockedAddress = errors.New("bridge address is not publicly routable")
 
-// Call endpoint https://api.monobank.ua/personal/client-info and parse JSON output
-// Documentation https://api.monobank.ua/docs/index.html#tag/Kliyentski-personalni-dani/paths/~1personal~1client-info/get
-func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.FetchResult, error) {
-	endpoint, err := url.Parse("https://api.monobank.ua/personal/client-info") // TODO move to a constant
+func (c *Client) fetchUrl(ctx context.Context, endpointUrl string, apiKey string) (*http.Response, error) {
+	endpoint, err := url.Parse(endpointUrl) // TODO move to a constant
 	if err != nil {
 		return nil, err
 	}
@@ -186,7 +201,6 @@ func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.Fet
 		// never wrap err: url.Error carries the full URL, credentials included
 		return nil, imports.ErrProviderUnavailable
 	}
-	defer resp.Body.Close()
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized, resp.StatusCode == http.StatusForbidden:
 		// The bridge answers these once the access URL is revoked or its
@@ -198,6 +212,17 @@ func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.Fet
 		drain(resp.Body)
 		return nil, fmt.Errorf("%w: status %d", imports.ErrProviderUnavailable, resp.StatusCode)
 	}
+	return resp, nil
+}
+
+// Call endpoint https://api.monobank.ua/personal/client-info and parse JSON output
+// Documentation https://api.monobank.ua/docs/index.html#tag/Kliyentski-personalni-dani/paths/~1personal~1client-info/get
+func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.FetchResult, error) {
+	resp, err := c.fetchUrl(ctx, "https://api.monobank.ua/personal/client-info", apiKey) // TODO move to a constant
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
 	var doc accounts
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&doc); err != nil {
 		//log.
@@ -206,7 +231,7 @@ func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.Fet
 	out := &imports.FetchResult{Accounts: []model.ExternalAccount{}, Transactions: []model.ExternalTransaction{}, Warnings: []string{}}
 	for _, a := range doc.Accounts {
 		balanceDecimal := decimal.NewFromInt(a.Balance)
-		balanceDecimal = balanceDecimal.Div(decimal.NewFromInt(10))
+		balanceDecimal = balanceDecimal.Div(decimal.NewFromInt(100))
 
 		var fullName string = a.Type
 		if a.MaskedPan != nil && len(a.MaskedPan) > 0 {
@@ -231,62 +256,38 @@ func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.Fet
 
 // Call endpoint https: //api.monobank.ua/personal/statement/{account}/{from}/{to} and parse JSON output
 // Documentation https://api.monobank.ua/docs/index.html#tag/Kliyentski-personalni-dani/paths/~1personal~1statement~1{account}~1{from}~1{to}/get
-func (c *Client) fetchTransactions(ctx context.Context, apiKey string, date time.Time, endDate time.Time) (*imports.FetchResult, error) {
-	endpoint, err := url.Parse("https://api.monobank.ua/personal/statement") // TODO move to a constant
-	if err != nil {
-		return nil, err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
-	if err != nil {
-		return nil, imports.ErrCredentialInvalid
-	}
-
-	req.Header.Set("X-Token", apiKey)
-	req.Header.Set("Accept", "application/json")
-	resp, err := c.http.Do(req)
-	if err != nil {
-		// never wrap err: url.Error carries the full URL, credentials included
-		return nil, imports.ErrProviderUnavailable
-	}
-	defer resp.Body.Close()
-	switch {
-	case resp.StatusCode == http.StatusUnauthorized, resp.StatusCode == http.StatusForbidden:
-		// The bridge answers these once the access URL is revoked or its
-		// credentials stop matching: retrying never recovers, the user has to
-		// reconnect, so this must not read as a transient outage.
-		drain(resp.Body)
-		return nil, imports.ErrCredentialInvalid
-	case resp.StatusCode < 200 || resp.StatusCode >= 300:
-		drain(resp.Body)
-		return nil, fmt.Errorf("%w: status %d", imports.ErrProviderUnavailable, resp.StatusCode)
-	}
-	var doc accounts
-	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&doc); err != nil {
-		//log.
-		return nil, imports.ErrProviderUnavailable
-	}
+func (c *Client) fetchTransactions(ctx context.Context, apiKey string, accountIds []string, date time.Time, endDate time.Time) (*imports.FetchResult, error) {
+	fromSeconds := date.Unix()
+	toSeconds := endDate.Unix()
 	out := &imports.FetchResult{Accounts: []model.ExternalAccount{}, Transactions: []model.ExternalTransaction{}, Warnings: []string{}}
-	for _, a := range doc.Accounts {
-		balanceDecimal := decimal.NewFromInt(a.Balance)
-		balanceDecimal = balanceDecimal.Div(decimal.NewFromInt(10))
 
-		var fullName string = a.Type
-		if a.MaskedPan != nil && len(a.MaskedPan) > 0 {
-			// Append PANs if available
-			fullName = fullName + " (" + (strings.Join(a.MaskedPan, ", ")) + ")"
+	for _, accId := range accountIds {
+		endpointUrl := fmt.Sprintf("https://api.monobank.ua/personal/statement/%s/%d/%d", accId, fromSeconds, toSeconds)
+		resp, err := c.fetchUrl(ctx, endpointUrl, apiKey)
+		if err != nil {
+			return nil, err
 		}
-
-		// Get 3 letter currency code from 3 digits
-		currency, ok := ISO4217[a.CurrencyCode]
-		if !ok {
-			currency = fmt.Sprint(a.CurrencyCode)
+		defer resp.Body.Close()
+		var transactions []transaction
+		if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&transactions); err != nil {
+			//logger
+			return nil, imports.ErrProviderUnavailable
 		}
+		for _, t := range transactions {
+			amount := decimal.NewFromInt(t.OperationAmount)
+			amount = amount.Div(decimal.NewFromInt(100))
+			raw, _ := json.Marshal(t)
 
-		out.Accounts = append(out.Accounts, model.ExternalAccount{ID: a.ID,
-			Name:     fullName,
-			Currency: currency,
-			Balance:  balanceDecimal.String(),
-			OrgName:  "Monobank"})
+			out.Transactions = append(out.Transactions, model.ExternalTransaction{
+				ExternalAccountID: accId,
+				ID:                t.ID,
+				Amount:            amount.String(),
+				Posted:            t.Time,
+				Payee:             t.CounterName,
+				Description:       t.Description,
+				Raw:               raw,
+			})
+		}
 	}
 	return out, nil
 }
@@ -306,16 +307,17 @@ func (c *Client) ListAccounts(ctx context.Context, cred imports.Credential) ([]m
 }
 
 func (c *Client) FetchTransactions(ctx context.Context, cred imports.Credential, req imports.FetchRequest) (*imports.FetchResult, error) {
-	return nil, fmt.Errorf("not implemented")
-
-	/*q := url.Values{}
-	if !req.StartDate.IsZero() {
-		q.Set("start-date", strconv.FormatInt(req.StartDate.Unix(), 10))
-	}
-	if !req.EndDate.IsZero() {
-		q.Set("end-date", strconv.FormatInt(req.EndDate.Unix(), 10))
+	resAccounts, err := c.fetchAccounts(ctx, cred.AccessURL)
+	if err != nil {
+		return nil, err
 	}
 
-	return c.fetchTransactions(ctx, cred.AccessURL, req.StartDate, req.EndDate)
-	*/
+	resTransactions, err := c.fetchTransactions(ctx, cred.AccessURL, req.ExternalAccountIds, req.StartDate, req.EndDate)
+	if err != nil {
+		return nil, err
+	}
+
+	// Copy accounts data to resTransactions as required by imports.Service.Sync()
+	resTransactions.Accounts = resAccounts.Accounts
+	return resTransactions, nil
 }
