@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -185,7 +186,7 @@ func resolveAllowed(ctx context.Context, host string) ([]net.IPAddr, error) {
 var errBlockedAddress = errors.New("bridge address is not publicly routable")
 
 func (c *Client) fetchUrl(ctx context.Context, endpointUrl string, apiKey string) (*http.Response, error) {
-	endpoint, err := url.Parse(endpointUrl) // TODO move to a constant
+	endpoint, err := url.Parse(endpointUrl)
 	if err != nil {
 		return nil, err
 	}
@@ -203,12 +204,14 @@ func (c *Client) fetchUrl(ctx context.Context, endpointUrl string, apiKey string
 	}
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized, resp.StatusCode == http.StatusForbidden:
+		slog.Error("Monobank API error", "status_code", resp.StatusCode)
 		// The bridge answers these once the access URL is revoked or its
 		// credentials stop matching: retrying never recovers, the user has to
 		// reconnect, so this must not read as a transient outage.
 		drain(resp.Body)
 		return nil, imports.ErrCredentialInvalid
 	case resp.StatusCode < 200 || resp.StatusCode >= 300:
+		slog.Error("Monobank API error", "status_code", resp.StatusCode)
 		drain(resp.Body)
 		return nil, fmt.Errorf("%w: status %d", imports.ErrProviderUnavailable, resp.StatusCode)
 	}
@@ -225,9 +228,10 @@ func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.Fet
 	defer resp.Body.Close()
 	var doc accounts
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&doc); err != nil {
-		//log.
+		slog.Error("Monobank API accounts JSON parsing error", slog.String("err", err.Error()))
 		return nil, imports.ErrProviderUnavailable
 	}
+	slog.Info("Parsed Monobank API accounts response", "accounts_count", len(doc.Accounts))
 	out := &imports.FetchResult{Accounts: []model.ExternalAccount{}, Transactions: []model.ExternalTransaction{}, Warnings: []string{}}
 	for _, a := range doc.Accounts {
 		balanceDecimal := decimal.NewFromInt(a.Balance)
@@ -262,6 +266,7 @@ func (c *Client) fetchTransactions(ctx context.Context, apiKey string, accountId
 	out := &imports.FetchResult{Accounts: []model.ExternalAccount{}, Transactions: []model.ExternalTransaction{}, Warnings: []string{}}
 
 	for _, accId := range accountIds {
+		// TODO move URL to a constant
 		endpointUrl := fmt.Sprintf("https://api.monobank.ua/personal/statement/%s/%d/%d", accId, fromSeconds, toSeconds)
 		resp, err := c.fetchUrl(ctx, endpointUrl, apiKey)
 		if err != nil {
@@ -270,9 +275,10 @@ func (c *Client) fetchTransactions(ctx context.Context, apiKey string, accountId
 		defer resp.Body.Close()
 		var transactions []transaction
 		if err := json.NewDecoder(io.LimitReader(resp.Body, maxBody)).Decode(&transactions); err != nil {
-			//logger
+			slog.Error("Monobank API transactions JSON parsing error", slog.String("err", err.Error()))
 			return nil, imports.ErrProviderUnavailable
 		}
+		slog.Info("Parsed Monobank API transactions response", "transactions_count", len(transactions))
 		for _, t := range transactions {
 			amount := decimal.NewFromInt(t.OperationAmount)
 			amount = amount.Div(decimal.NewFromInt(100))
@@ -297,8 +303,8 @@ func drain(body io.Reader) {
 	_, _ = io.Copy(io.Discard, io.LimitReader(body, 4<<10))
 }
 
-// //
 func (c *Client) ListAccounts(ctx context.Context, cred imports.Credential) ([]model.ExternalAccount, error) {
+	slog.Info("Start list of Monobank accounts")
 	res, err := c.fetchAccounts(ctx, cred.AccessURL)
 	if err != nil {
 		return nil, err
@@ -307,6 +313,7 @@ func (c *Client) ListAccounts(ctx context.Context, cred imports.Credential) ([]m
 }
 
 func (c *Client) FetchTransactions(ctx context.Context, cred imports.Credential, req imports.FetchRequest) (*imports.FetchResult, error) {
+	slog.Info("Start fetch of Monobank transactions.", "accounts_count", len(req.ExternalAccountIds))
 	resAccounts, err := c.fetchAccounts(ctx, cred.AccessURL)
 	if err != nil {
 		return nil, err
