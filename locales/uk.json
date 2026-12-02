@@ -909,9 +909,27 @@
     "monobank": {
       "menu_item": "Monobank",
       "title": "Monobank",
+      "insecure": "Monobank integration needs Econumo opened over https (or on localhost): the browser only transfers your Monobank API Key from a secure page. Ask your administrator to serve Econumo over https.",
+      "disclaimer": "Econumo не повʼязано із Монобанком. Monobank API - це сторонній сервіс. Будь ласка ознайомтесь із його умовами та використовуйте на свій страх і ризик.",
+      "disconnect": "Відключити",
+      "disconnect_full": "Відключити Monobank",
+      "disconnect_modal": {
+        "title": "Відключити Monobank?",
+        "question": "Інтеграція із Monobank буде видалена з Econumo. Попередньо сінхронізовані транзакції залишаться."
+      },
       "connect": {
         "apikey": "API Key",
         "apikey_existing": "Ваш API Key"
+      },
+      "sync":  {
+        "button": "Сінхронізувати",
+        "change": "Змінити",
+        "done_toast": "{imported} імпортовано, {matched} відповідають правилам",
+        "from": "Від",
+        "last_synced": "Остання сінхронізація {date}",
+        "never": "Ніколи не сінхронізувались",
+        "running": "Оновлення…",
+        "since": "Оновити транзакції починаючи з {date}"
       }
     },
     "runs": {

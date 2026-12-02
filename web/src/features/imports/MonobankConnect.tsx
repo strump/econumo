@@ -23,10 +23,9 @@ const onCard = 'bg-background'
 // returns the access URL and forgets it); (3) encrypt the URL here and store
 // only the ciphertext. The access URL is held in component state and handed
 // to the parent — never persisted.
-export function MonobankConnect({ onConnected, onCancel, reconnect = false }: {
+export function MonobankConnect({ onConnected, onCancel }: {
   onConnected: (apiKey: string) => void
   onCancel?: () => void
-  reconnect?: boolean
 }) {
   const { t } = useTranslation()
   const online = useOnline()
@@ -78,7 +77,7 @@ export function MonobankConnect({ onConnected, onCancel, reconnect = false }: {
       }}
     >
       <div className="flex flex-col gap-2">
-        <p className="text-muted-foreground">{t(reconnect ? 'imports.simplefin.connect.reconnect_intro' : 'imports.simplefin.intro')}</p>
+        <p className="text-muted-foreground">{t('imports.simplefin.intro')}</p>
         <p className="text-xs text-muted-foreground">{t('imports.simplefin.disclaimer')}</p>
       </div>
 
@@ -98,7 +97,7 @@ export function MonobankConnect({ onConnected, onCancel, reconnect = false }: {
       {error ? <p role="alert" className="text-destructive">{error}</p> : null}
       <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">
         <Button type="submit" className="h-11 sm:min-w-40" disabled={busy || !online}>
-          {t(reconnect ? 'imports.simplefin.connect.submit_reconnect' : 'imports.simplefin.connect.submit')}
+          {t('imports.simplefin.connect.submit')}
         </Button>
         {onCancel ? <Button type="button" variant="secondary" className="h-11" disabled={busy} onClick={onCancel}>{t('common.button.cancel.label')}</Button> : null}
       </div>

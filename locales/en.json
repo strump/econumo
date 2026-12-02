@@ -909,9 +909,27 @@
     "monobank": {
       "menu_item": "Monobank",
       "title": "Monobank",
+      "insecure": "Monobank integration needs Econumo opened over https (or on localhost): the browser only transfers your Monobank API Key from a secure page. Ask your administrator to serve Econumo over https.",
+      "disclaimer": "Econumo is not affiliated with Monobank. Monobank API is a third-party service with its own terms; you use it at your own risk.",
+      "disconnect": "Disconnect",
+      "disconnect_full": "Disconnect Monobank",
+      "disconnect_modal": {
+        "title": "Disconnect Monobank?",
+        "question": "The Monobank connection will be removed from Econumo. Previously imported transactions will remain."
+      },
       "connect": {
         "apikey": "API Key",
         "apikey_existing": "Your API Key"
+      },
+      "sync":  {
+        "button": "Sync now",
+        "change": "Change",
+        "done_toast": "{imported} imported, {matched} matched",
+        "from": "From",
+        "last_synced": "Last synced {date}",
+        "never": "Never synced",
+        "running": "Syncing…",
+        "since": "Syncs transactions since {date}"
       }
     },
     "runs": {
