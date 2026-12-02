@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -30,6 +31,7 @@ func Parse(payload []byte, loc *time.Location) (model.IngestEvent, error) {
 	}
 	var tx transaction
 	if err := json.Unmarshal(env.Transaction, &tx); err != nil {
+		slog.Error("Error parsing Monobank transaction JSON")
 		return model.IngestEvent{}, errors.New("invalid transaction")
 	}
 	id := strings.TrimSpace(tx.ID)

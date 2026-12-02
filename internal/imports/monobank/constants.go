@@ -1,5 +1,8 @@
 package monobank
 
+// ISO4217 Monobank API returns numric currency code. This map is used to convert this code
+// into 3 characters code supported by Econumo.
+// Source of data: https://www.six-group.com/en/products-services/financial-information/data-standards.html
 var ISO4217 = map[int]string{
 	971: "AFN",
 	978: "EUR",
