@@ -16,6 +16,7 @@ export interface EconumoConfig {
   INSTANCE_ID?: string
   AI_ENABLED?: boolean
   IMPORT_SIMPLEFIN?: boolean
+  IMPORT_UKRAINE_MONOBANK?: boolean
   FEEDBACK?: boolean
   BILLING_URL?: string
   MCP_URL?: string
@@ -179,6 +180,12 @@ export function isAiEnabled(): boolean {
 // server does not mount its routes while it is off.
 export function isSimpleFINImportEnabled(): boolean {
   return window.econumoConfig?.IMPORT_SIMPLEFIN === true
+}
+
+// ECONUMO_IMPORT_UKRAINE_MONOBANK: off unless the server says otherwise, and the
+// server does not mount its routes while it is off.
+export function isUkraineMonobankEnabled(): boolean {
+  return window.econumoConfig?.IMPORT_UKRAINE_MONOBANK === true
 }
 
 // ECONUMO_FEEDBACK: on unless the server says otherwise.

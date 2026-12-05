@@ -49,6 +49,9 @@ type Config struct {
 	// zero Config in tests keeps SimpleFIN on. Apple Wallet import, import
 	// rules, the queue and run history are always on.
 	SimpleFINDisabled bool
+	// UkraineMonobankDisabled is ECONUMO_IMPORT_UKRAINE_MONOBANK (default false) inverted, so a
+	// zero Config in tests keeps Monobank off.
+	UkraineMonobankDisabled bool
 	// FeedbackDisabled is ECONUMO_FEEDBACK (default true) inverted, so a zero
 	// Config in tests keeps the in-app feedback form on.
 	FeedbackDisabled      bool
@@ -301,6 +304,11 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	c.SimpleFINDisabled = !simpleFIN
+	monobank, err := getBoolStrict("ECONUMO_IMPORT_UKRAINE_MONOBANK", false)
+	if err != nil {
+		return Config{}, err
+	}
+	c.UkraineMonobankDisabled = !monobank
 	feedback, err := getBoolStrict("ECONUMO_FEEDBACK", true)
 	if err != nil {
 		return Config{}, err

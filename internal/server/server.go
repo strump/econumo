@@ -516,6 +516,9 @@ func Build(cfg config.Config, db *sql.DB, seams Seams) (http.Handler, http.Handl
 	if cfg.SimpleFINDisabled {
 		importsSvc.DisableProvider(model.ImportProviderSimpleFIN)
 	}
+	if cfg.UkraineMonobankDisabled {
+		importsSvc.DisableProvider(model.ImportProviderMonobank)
+	}
 	importsSvc.RegisterParser(model.ImportProviderAppleWallet, applewallet.Parser{})
 	importsSvc.RegisterParser(model.ImportProviderSimpleFIN, simplefin.Parser{})
 	importsSvc.RegisterParser(model.ImportProviderMonobank, monobank.Parser{})
@@ -564,6 +567,7 @@ func Build(cfg config.Config, db *sql.DB, seams Seams) (http.Handler, http.Handl
 	// routes 404.
 	importsAPI := handlerimports.RegisterAPI(importsHandlers, authn, handlerimports.Providers{
 		SimpleFIN: !cfg.SimpleFINDisabled,
+		Monobank:  !cfg.UkraineMonobankDisabled,
 	})
 
 	registerAPI := router.Compose(
