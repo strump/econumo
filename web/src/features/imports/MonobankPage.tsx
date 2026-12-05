@@ -67,9 +67,7 @@ function MonobankSettings() {
     if (!source?.credentialCiphertext || apiKey !== null) {
       return
     }
-    let cancelled = false
     setApiKey(source.credentialCiphertext)
-    return () => { cancelled = true }
   }, [source?.credentialCiphertext, apiKey])
 
   // Bridge accounts merged over the server's mapping rows: an account the
@@ -94,7 +92,7 @@ function MonobankSettings() {
     if (!source || !apiKey) {
       return
     }
-    sync.mutate({ sourceId: source.id, apiKey, startDate }, {
+    sync.mutate({ sourceId: source.id, accessUrl:apiKey, startDate }, {
       onSuccess: (result) => {
         // a failed run does not move the server's lastSyncedAt, so the window stays put
         if (result.run.status !== 'failed') {
@@ -130,7 +128,7 @@ function MonobankSettings() {
       return (
         <MonobankConnect
           onConnected={onConnected}
-          onCancel={null}
+          onCancel={() => {} }
         />
       )
     }

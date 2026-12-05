@@ -1,16 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CardField, cardFieldControlClass } from '@/components/CardField'
-import { Checkbox } from '@/components/ui/checkbox'
 import { PasswordInput } from '@/components/PasswordInput'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { useOnline } from '@/hooks/useOnline'
 import { apiErrorMessage } from '@/lib/apiError'
-import { WrongPassphraseError, createKey, encryptCredential, unlockKey } from '@/lib/importCrypto'
-import { SIMPLEFIN_BRIDGE_URL } from './simplefinBridge'
-import type { ImportKeyState } from './useImportKey'
-import { useClaimSetupToken, useCreateImportSource, useSetImportCredentialKey } from './queries'
+import { WrongPassphraseError } from '@/lib/importCrypto'
+import { useCreateImportSource} from './queries'
 
 const SOURCE_NAME = 'Monobank'
 
@@ -35,7 +31,7 @@ export function MonobankConnect({ onConnected, onCancel }: {
   //const [setupToken, setSetupToken] = useState('')
   const [apiKey, setApiKey] = useState('')
   //const [confirm, setConfirm] = useState('')
-  const [resetKey, setResetKey] = useState(false)
+  //const [resetKey, setResetKey] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -106,6 +102,7 @@ export function MonobankConnect({ onConnected, onCancel }: {
 }
 
 // The catalogue holds {bridge} where the link goes, so every language places it itself.
+/*
 function TokenHelp({ text }: { text: string }) {
   const [before, after = ''] = text.split('\u0000')
   return (
@@ -116,3 +113,4 @@ function TokenHelp({ text }: { text: string }) {
     </p>
   )
 }
+ */
