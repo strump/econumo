@@ -48,6 +48,7 @@ func Parse(payload []byte, loc *time.Location) (model.IngestEvent, error) {
 	typ := model.TransactionTypeIncome
 	if amount.IsNegative() {
 		typ = model.TransactionTypeExpense
+		amount = amount.Abs()
 	}
 	payee := strings.TrimSpace(tx.CounterName)
 	description := strings.TrimSpace(tx.Description)
