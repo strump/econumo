@@ -35,4 +35,6 @@ export const RouterPage = {
   SETTINGS_SIMPLEFIN_HISTORY: '/settings/simplefin/history',
   SETTINGS_SIMPLEFIN_RUN: '/settings/simplefin/history/:id',
   SETTINGS_UKRAINE_MONOBANK: '/settings/monobank',
+  SETTINGS_UKRAINE_MONOBANK_HISTORY: '/settings/monobank/history',
+  SETTINGS_UKRAINE_MONOBANK_RUN: '/settings/monobank/history/:id',
 } as const

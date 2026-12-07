@@ -40,7 +40,9 @@ import { BudgetPage } from '@/features/budgets/BudgetPage'
 import { ReportsPage } from '@/features/reports/ReportsPage'
 import { ConnectedAppsPage } from '@/features/authserver/ConnectedAppsPage'
 import { ConsentPage } from '@/features/authserver/ConsentPage'
-import { isSimpleFINImportEnabled } from '@/lib/config'
+import {isSimpleFINImportEnabled, isUkraineMonobankEnabled} from '@/lib/config'
+import {MonobankHistoryPage} from "@/features/imports/MonobankHistoryPage.tsx";
+import {MonobankImportRunPage} from "@/features/imports/MonobankImportRunPage.tsx";
 
 export function createRouter() {
   return createBrowserRouter([
@@ -98,9 +100,13 @@ export function createRouter() {
                       { path: '/settings/simplefin/history/:id', element: <ImportRunPage /> },
                     ]
                   : []),
-                { path: '/settings/monobank', element: <MonobankPage /> },
-                // { path: '/settings/simplefin/history', element: <SimpleFINHistoryPage /> },
-                // { path: '/settings/simplefin/history/:id', element: <ImportRunPage /> },
+                ...(isUkraineMonobankEnabled()
+                  ? [
+                      { path: '/settings/monobank', element: <MonobankPage /> },
+                      { path: '/settings/monobank/history', element: <MonobankHistoryPage /> },
+                      { path: '/settings/monobank/history/:id', element: <MonobankImportRunPage /> },
+                    ]
+                  : []),
               ],
             },
           ],

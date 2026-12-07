@@ -165,10 +165,10 @@ function MonobankSettings() {
             </Button>
           </div>
         </div>
-        {lastRun ? <ImportRunSummary run={lastRun} accountName={accountName} to={RouterPage.SETTINGS_SIMPLEFIN_RUN.replace(':id', lastRun.id)} /> : null}
+        {lastRun ? <ImportRunSummary run={lastRun} accountName={accountName} to={RouterPage.SETTINGS_UKRAINE_MONOBANK_RUN.replace(':id', lastRun.id)} /> : null}
         {lastRun ? (
           <Link
-            to={RouterPage.SETTINGS_SIMPLEFIN_HISTORY}
+            to={RouterPage.SETTINGS_UKRAINE_MONOBANK_HISTORY}
             className="flex items-center justify-between gap-2 rounded-lg bg-econumo-card px-4 py-3 text-sm hover:bg-econumo-hover"
           >
             <span>{t('imports.runs.history_link')}</span>
