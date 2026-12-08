@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strings"
 	"time"
@@ -21,16 +22,16 @@ func (Parser) ParseEvent(ctx context.Context, ev *model.ImportEvent) (model.Inge
 }
 
 func Parse(payload []byte, loc *time.Location) (model.IngestEvent, error) {
-	var env imports.PullEvent
-	if err := json.Unmarshal(payload, &env); err != nil {
+	var event imports.PullEvent
+	if err := json.Unmarshal(payload, &event); err != nil {
 		return model.IngestEvent{}, errors.New("invalid JSON")
 	}
-	account := imports.NormalizeExternalAccountID(env.ExternalAccountID)
+	account := imports.NormalizeExternalAccountID(event.ExternalAccountID)
 	if account == "" {
 		return model.IngestEvent{}, errors.New("externalAccountId is required")
 	}
 	var tx transaction
-	if err := json.Unmarshal(env.Transaction, &tx); err != nil {
+	if err := json.Unmarshal(event.Transaction, &tx); err != nil {
 		slog.Error("Error parsing Monobank transaction JSON")
 		return model.IngestEvent{}, errors.New("invalid transaction")
 	}
@@ -42,8 +43,21 @@ func Parse(payload []byte, loc *time.Location) (model.IngestEvent, error) {
 		return model.IngestEvent{}, errors.New("posted is required")
 	}
 
-	amount := decimal.NewFromInt(tx.OperationAmount)
+	amount := decimal.NewFromInt(tx.Amount)
 	amount = amount.Div(decimal.NewFromInt(100))
+	if tx.Amount != tx.OperationAmount {
+		// This could mean that transaction currency doesn't match account currency.
+		// Let's add OperationAmount and currency to the description.
+		operationCurrency, ok := ISO4217[tx.CurrencyCode]
+		if !ok {
+			operationCurrency = fmt.Sprint(tx.CurrencyCode)
+		}
+		tx.Description = fmt.Sprintf("%s (%d %s)",
+			tx.Description,
+			tx.OperationAmount,
+			operationCurrency,
+		)
+	}
 
 	typ := model.TransactionTypeIncome
 	if amount.IsNegative() {
