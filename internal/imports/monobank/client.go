@@ -42,7 +42,7 @@ type transaction struct {
 	ID              string `json:"id"`
 	Time            int64  `json:"time"`
 	Description     string `json:"description"`
-	Amount          int    `json:"amount"`
+	Amount          int64  `json:"amount"`
 	OperationAmount int64  `json:"operationAmount"`
 	CommissionRate  int    `json:"commissionRate"`
 	CurrencyCode    int    `json:"currencyCode"`
@@ -108,7 +108,7 @@ func (c *Client) fetchUrl(ctx context.Context, endpointUrl string, apiKey string
 // Call endpoint https://api.monobank.ua/personal/client-info and parse JSON output
 // Documentation https://api.monobank.ua/docs/index.html#tag/Kliyentski-personalni-dani/paths/~1personal~1client-info/get
 func (c *Client) fetchAccounts(ctx context.Context, apiKey string) (*imports.FetchResult, error) {
-	resp, err := c.fetchUrl(ctx, "https://api.monobank.ua/personal/client-info", apiKey) // TODO move to a constant
+	resp, err := c.fetchUrl(ctx, MONOBANK_ACCOUNTS_URL, apiKey) // TODO move to a constant
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func (c *Client) fetchTransactions(ctx context.Context, apiKey string, accountId
 
 	for _, accId := range accountIds {
 		// TODO move URL to a constant
-		endpointUrl := fmt.Sprintf("https://api.monobank.ua/personal/statement/%s/%d/%d", accId, fromSeconds, toSeconds)
+		endpointUrl := fmt.Sprintf(MONOBANK_TRANSACTIONS_URL_TEMPLATE, accId, fromSeconds, toSeconds)
 		resp, err := c.fetchUrl(ctx, endpointUrl, apiKey)
 		if err != nil {
 			return nil, err

@@ -182,3 +182,6 @@ var ISO4217 = map[int]string{
 	962: "XPT",
 	961: "XAG",
 }
+
+var MONOBANK_ACCOUNTS_URL = "https://api.monobank.ua/personal/client-info"
+var MONOBANK_TRANSACTIONS_URL_TEMPLATE = "https://api.monobank.ua/personal/statement/%s/%d/%d"
